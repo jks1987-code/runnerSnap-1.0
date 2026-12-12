@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RunnerSnap</title>
+  <link rel="icon" href="logo.png" />
+  <link rel="apple-touch-icon" href="logo.png" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#6c63ff" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+
+    <!-- ===== HEADER: logo + tabs ===== -->
+    <header>
+      <div class="logo-wrap">
+        <img src="logo-header.png" alt="RunnerSnap" class="logo" />
+      </div>
+      <nav class="tabs" role="tablist" aria-label="App sections">
+        <button class="tab active" data-tab="log"      role="tab" aria-selected="true">Log</button>
+        <button class="tab"        data-tab="calendar" role="tab" aria-selected="false">Calendar</button>
+        <button class="tab"        data-tab="history"  role="tab" aria-selected="false">History</button>
+      </nav>
+    </header>
+
+
+    <!-- ===== LOG PAGE ===== -->
+    <section id="logPage" class="page" role="tabpanel">
+
+      <!-- Week / month totals -->
+      <div class="totals">
+        <div class="total-card card">
+          <span class="total-label">This week</span>
+          <span class="total-value"><span id="weekMiles">0.0</span> <small>mi</small></span>
+          <span id="weekRuns" class="total-sub">0 runs</span>
+        </div>
+        <div class="total-card card">
+          <span class="total-label">This month</span>
+          <span class="total-value"><span id="monthMiles">0.0</span> <small>mi</small></span>
+          <span id="monthRuns" class="total-sub">0 runs</span>
+        </div>
+      </div>
+
+      <!-- Big voice button -->
+      <div class="recorder card">
+        <button id="recordBtn" class="record-btn" aria-label="Tap and say your run">
+          <span class="mic-icon">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/>
+              <path d="M5 10a7 7 0 0 0 14 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <line x1="12" y1="17" x2="12" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <line x1="8"  y1="21" x2="16" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="record-label">Tap &amp; say<br>your run</span>
+        </button>
+
+        <!-- Shown while listening -->
+        <div id="statusBar" class="status-bar hidden">
+          <div class="pulse-ring"></div>
+          <span>Listening… tap again when done</span>
+          <span id="timer" class="timer">0:00</span>
+        </div>
+        <div id="transcript" class="transcript hidden">
+          <p id="transcriptText"></p>
+        </div>
+
+        <p id="voiceHint" class="voice-hint">
+          Try: “4 miles in 32 minutes, easy, road, felt great, had a banana an hour before, drank water”
+        </p>
+
+        <button id="manualBtn" class="btn btn-sm btn-ghost">✏️ Log by hand</button>
+      </div>
+
+      <!-- Recent runs -->
+      <div class="section-header">
+        <h2>Recent <span id="runCount" class="count-badge">0</span></h2>
+        <button class="btn btn-sm btn-ghost tab-link" data-tab="history">View all →</button>
+      </div>
+
+      <div id="recentEmpty" class="empty-state">
+        <div class="empty-icon">🏃</div>
+        <p>No runs yet.<br>Tap the button above to log your first one!</p>
+      </div>
+
+      <ul id="recentList" class="run-list"></ul>
+
+    </section><!-- /logPage -->
+
+
+    <!-- ===== CALENDAR PAGE ===== -->
+    <section id="calendarPage" class="page hidden" role="tabpanel">
+
+      <div class="calendar card">
+        <div class="cal-header">
+          <button id="prevMonth" class="btn btn-icon" aria-label="Previous month">
+            <svg viewBox="0 0 24 24" fill="none" width="22" height="22"><path d="m15 18-6-6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="cal-title">
+            <h2 id="calMonthLabel">Month</h2>
+            <span id="calMonthTotal" class="text-muted"></span>
+          </div>
+          <button id="nextMonth" class="btn btn-icon" aria-label="Next month">
+            <svg viewBox="0 0 24 24" fill="none" width="22" height="22"><path d="m9 18 6-6-6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+
+        <div class="cal-weekdays">
+          <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
+        </div>
+        <div id="calGrid" class="cal-grid"></div>
+
+        <div class="cal-footer">
+          <button id="todayBtn" class="btn btn-sm btn-outline">Today</button>
+        </div>
+
+        <!-- Color key -->
+        <div id="calKey" class="cal-key"></div>
+      </div>
+
+      <!-- Runs on the selected day -->
+      <div class="section-header">
+        <h2 id="dayLabel">Selected day</h2>
+        <button id="addOnDayBtn" class="btn btn-sm btn-outline">+ Add run</button>
+      </div>
+      <div id="dayEmpty" class="empty-state small">
+        <p>No runs on this day.</p>
+      </div>
+      <ul id="dayList" class="run-list"></ul>
+
+    </section><!-- /calendarPage -->
+
+
+    <!-- ===== HISTORY PAGE ===== -->
+    <section id="historyPage" class="page hidden" role="tabpanel">
+
+      <div class="filter-card card">
+        <div class="filter-row">
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" width="16" height="16">
+              <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/>
+              <path d="m21 21-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <input type="search" id="searchFilter" class="search-input" placeholder="Search notes, shoes, fuel…" aria-label="Search runs" />
+          </div>
+        </div>
+
+        <div class="filter-row">
+          <span class="filter-label">Type</span>
+          <div class="chip-row" id="filterChips"></div>
+        </div>
+
+        <div class="filter-row">
+          <span class="filter-label">Date</span>
+          <div class="date-group">
+            <input type="date" id="dateFrom" class="date-input" aria-label="From date" />
+            <span class="date-sep">→</span>
+            <input type="date" id="dateTo"   class="date-input" aria-label="To date" />
+          </div>
+          <button id="clearFilters" class="btn btn-sm btn-ghost">Clear</button>
+        </div>
+      </div>
+
+      <div class="history-toolbar">
+        <span id="historyCount" class="text-muted"></span>
+        <div class="history-actions">
+          <label class="btn btn-sm btn-outline import-label" title="Import runs from a CSV file">
+            <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
+              <path d="M12 3v12m0-12 4 4m-4-4L8 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M3 17v2a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            Import
+            <input type="file" id="importFile" accept=".csv,.txt" class="sr-only" />
+          </label>
+          <button id="exportBtn" class="btn btn-sm btn-outline" title="Download all runs as a CSV file">
+            <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
+              <path d="M12 15V3m0 12-4-4m4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M3 17v2a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            Export
+          </button>
+          <button id="clearAllBtn" class="btn btn-sm btn-danger-ghost">Clear All</button>
+        </div>
+      </div>
+
+      <div id="historyEmpty" class="empty-state hidden">
+        <div class="empty-icon">🔍</div>
+        <p id="historyEmptyMsg">No runs yet.</p>
+      </div>
+
+      <ul id="historyList" class="run-list"></ul>
+
+    </section><!-- /historyPage -->
+
+
+    <!-- ===== RUN SHEET (add / edit a run) ===== -->
+    <div id="runModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="runModalTitle">
+      <div class="modal-box detail-box">
+
+        <div class="modal-header">
+          <h3 id="runModalTitle">New Run</h3>
+          <button id="closeRunBtn" class="btn btn-icon close-btn" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+              <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- What the app heard -->
+        <div id="heardBox" class="heard hidden">
+          <span class="field-label">You said</span>
+          <p id="heardText"></p>
+          <button id="heardToNotes" class="btn btn-sm btn-ghost">Add to notes</button>
+        </div>
+
+        <!-- Date -->
+        <div class="field">
+          <label class="field-label" for="fDate">Date</label>
+          <input type="date" id="fDate" class="text-input" />
+        </div>
+
+        <!-- Distance + time + pace -->
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label" for="fDist">Distance (mi)</label>
+            <input type="number" id="fDist" class="text-input num-input" inputmode="decimal" step="0.01" min="0" placeholder="0.00" />
+          </div>
+          <div class="field">
+            <span class="field-label">Time (h : m : s)</span>
+            <div class="time-group">
+              <input type="number" id="fH" class="text-input time-input" inputmode="numeric" min="0" placeholder="h"  aria-label="Hours" />
+              <span>:</span>
+              <input type="number" id="fM" class="text-input time-input" inputmode="numeric" min="0" max="59" placeholder="m" aria-label="Minutes" />
+              <span>:</span>
+              <input type="number" id="fS" class="text-input time-input" inputmode="numeric" min="0" max="59" placeholder="s" aria-label="Seconds" />
+            </div>
+          </div>
+        </div>
+        <div class="pace-line">Pace: <strong id="fPace">–</strong></div>
+
+        <!-- Chip groups -->
+        <div class="field">
+          <span class="field-label">Run type</span>
+          <div class="chip-row" data-group="type"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Surface</span>
+          <div class="chip-row" data-group="surface"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">How did it feel?</span>
+          <div class="chip-row feel-row" data-group="feel"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Weather <small>(pick any)</small></span>
+          <div class="chip-row" data-group="weather" data-multi="true"></div>
+        </div>
+
+        <!-- Shoes -->
+        <div class="field">
+          <label class="field-label" for="fShoes">Shoes</label>
+          <input type="text" id="fShoes" class="text-input" list="shoeList" placeholder="e.g. Pegasus 41" autocomplete="off" />
+          <datalist id="shoeList"></datalist>
+        </div>
+
+        <!-- Pain -->
+        <div class="field">
+          <label class="toggle">
+            <input type="checkbox" id="fPain" />
+            <span>⚠️ Pain or sore spot</span>
+          </label>
+          <input type="text" id="fPainNote" class="text-input hidden" placeholder="Where? e.g. left knee" />
+        </div>
+
+        <!-- Pre-run fuel (optional, folded) -->
+        <details id="fuelSection" class="fuel">
+          <summary>🍌 Pre-run fuel <small>(optional)</small></summary>
+          <div class="fuel-body">
+            <div class="field">
+              <label class="field-label" for="fFuelWhat">What did you eat?</label>
+              <input type="text" id="fFuelWhat" class="text-input" placeholder="e.g. toast + coffee" />
+            </div>
+            <div class="field">
+              <span class="field-label">How long before?</span>
+              <div class="chip-row" data-group="fuelWhen"></div>
+            </div>
+            <div class="field">
+              <span class="field-label">Hydration</span>
+              <div class="chip-row" data-group="hydration"></div>
+            </div>
+          </div>
+        </details>
+
+        <!-- Notes -->
+        <div class="field">
+          <label class="field-label" for="fNotes">Notes</label>
+          <textarea id="fNotes" class="edit-textarea" rows="3" placeholder="Anything else about this run…"></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button id="saveRunBtn"   class="btn btn-primary">Save</button>
+          <button id="cancelRunBtn" class="btn btn-ghost">Cancel</button>
+          <button id="deleteRunBtn" class="btn btn-danger-ghost hidden">Delete</button>
+        </div>
+
+      </div>
+    </div><!-- /runModal -->
+
+
+    <!-- Toast message -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  </div><!-- /app -->
+
+  <script src="parser.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+  </script>
+</body>
+</html>

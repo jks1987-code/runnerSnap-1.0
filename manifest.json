@@ -1,0 +1,18 @@
+{
+  "name": "RunnerSnap",
+  "short_name": "RunnerSnap",
+  "description": "One-tap voice running log",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#6c63ff",
+  "background_color": "#f7f7fc",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

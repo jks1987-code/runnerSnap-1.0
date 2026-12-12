@@ -13,7 +13,7 @@ same layout, same plain-file setup, same "snap it and go" feel.
 | Storage       | On the device only (browser `localStorage`), no accounts, no server |
 | Units         | Miles (pace in minutes per mile) |
 | Installable   | Yes: "Add to Home Screen" and works offline (`manifest.json` + `sw.js`, like IdeaSnap) |
-| Logo          | `logo.png`, made by you to match the Fish and Idea logos. A placeholder is used until then |
+| Logo          | `logo.png`: phone + running figure, matching the IdeaSnap logo |
 | Theme color   | Same purple as IdeaSnap (`#6c63ff`) |
 | Hosting       | GitHub Pages from this repo |
 
@@ -112,8 +112,9 @@ The app looks for key words in what you said:
 
 | You say | It fills in |
 |---------|-------------|
-| "4 miles", "4.5 mi", "four miles" | Distance |
-| "32 minutes", "1 hour 5 minutes", "32:15" | Time |
+| "4 miles", "4.5 mi", "four miles", "5k", "half marathon" | Distance (km converted to miles) |
+| "32 minutes", "1 hour 5 minutes", "32:15", "1:52:40" | Time |
+| "yesterday" | Date |
 | "easy", "long", "tempo", "intervals", "race", "recovery" | Run type |
 | "road", "trail", "track", "treadmill" | Surface |
 | "felt great", "tired", "hard", "awful", "crushed it" | Effort / feel |
@@ -121,7 +122,7 @@ The app looks for key words in what you said:
 | "had …", "ate …" | Pre-run fuel: what |
 | "an hour before", "30 minutes before", "2 hours before" | Pre-run fuel: when |
 | "drank water", "electrolytes", "no water" | Hydration |
-| Anything else | Notes |
+| Anything else | Shown in a **“You said”** box at the top of the sheet, with an **Add to notes** button |
 
 Nothing is saved until you tap **Save**, so a mis-heard number can be fixed first.
 
@@ -140,10 +141,13 @@ Nothing is saved until you tap **Save**, so a mis-heard number can be fixed firs
 runnersnap-1.0/
 ├── index.html      the page layout (tabs, button, sheet, calendar)
 ├── styles.css      colors, sizes, layout
-├── app.js          all the logic (voice, saving, calendar, CSV)
-├── logo.png        your logo (placeholder until yours is ready)
+├── parser.js       turns what you said into run fields
+├── app.js          everything else (saving, totals, calendar, history, CSV)
+├── logo.png        logo + home-screen icon (logo.svg = editable version)
+├── logo-header.png cropped logo for the top of the app
 ├── manifest.json   lets it install to the home screen
 ├── sw.js           lets it work offline
+├── README.md       how to use and publish
 └── PLAN.md         this file
 ```
 
@@ -176,6 +180,8 @@ Pace is not stored; it is calculated from distance and time whenever it is shown
 ---
 
 ## 7. Build order
+
+Steps 1–7 are built (version 1.0). Step 8 is yours: see README.md.
 
 1. Page skeleton: tabs, logo, empty pages (copying IdeaSnap's style).
 2. Run sheet: enter and save a run by hand; Recent list; edit and delete.
