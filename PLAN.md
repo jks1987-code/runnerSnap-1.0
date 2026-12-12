@@ -14,6 +14,8 @@ same layout, same plain-file setup, same "snap it and go" feel.
 | Units         | Miles (pace in minutes per mile) |
 | Installable   | Yes: "Add to Home Screen" and works offline (`manifest.json` + `sw.js`, like IdeaSnap) |
 | Logo          | `logo.png`, made by you to match the Fish and Idea logos. A placeholder is used until then |
+| Theme color   | Same purple as IdeaSnap (`#6c63ff`) |
+| Hosting       | GitHub Pages from this repo |
 
 ---
 
@@ -48,6 +50,10 @@ same layout, same plain-file setup, same "snap it and go" feel.
 1. Tap the big button and speak.
 2. The app fills in the **run sheet** (below) from what you said.
 3. You check it, tap any chips you want to change, then tap **Save**.
+
+If voice isn't available or doesn't catch the run, the same sheet opens empty
+to fill in by hand. A small **"Log by hand"** link under the big button also
+opens it directly.
 
 ### Run sheet (pops up after speaking, or when tapping a run to edit)
 
@@ -178,16 +184,16 @@ Pace is not stored; it is calculated from distance and time whenever it is shown
 5. Calendar tab with colored dots.
 6. History tab: search, filters, CSV export and import.
 7. Home-screen install and offline support.
-8. Publish online.
+8. Publish with GitHub Pages.
 
 ---
 
-## 8. Still to decide
+## 8. Decisions made (Dec 2026)
 
-- [ ] **When voice doesn't work** (Firefox, or no internet): open the run sheet
-      to tap everything in by hand, add a "type here" box like IdeaSnap's, or both?
-- [ ] **Hydration choices**: are *None / Water / Electrolytes* enough, or add an amount?
-- [ ] **Theme color**: a new color for RunnerSnap, or IdeaSnap's purple?
-- [ ] **Hosting**: GitHub Pages or GitLab Pages (IdeaSnap has a GitLab setup file)?
-- [ ] **Not in version 1** (you didn't pick them; can be added later):
-      personal bests, an editable shoe list with miles per shoe.
+- [x] **When voice doesn't work** (Firefox, no internet, or mis-heard): the run
+      sheet opens empty so everything can be typed and tapped in by hand.
+      A "Log by hand" link under the big button opens the same sheet any time.
+- [x] **Hydration**: None / Water / Electrolytes only, no amount.
+- [x] **Theme color**: same purple as IdeaSnap (`#6c63ff`).
+- [x] **Hosting**: GitHub Pages from this repo (set up by you).
+- [x] **Left out of version 1**: personal bests and the editable shoe list.
