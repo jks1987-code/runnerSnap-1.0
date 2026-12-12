@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- RunnerSnap logo: matches IdeaSnap (phone, sky-blue screen, yellow icon, dark teal outline) -->
+  <style>
+    /* Font: Nunito ExtraBold (free, Google Fonts). Install it before editing so the name renders correctly. */
+  </style>
+  <rect width="1024" height="1024" fill="#ffffff"/>
+
+  <!-- Phone -->
+  <rect x="331" y="136" width="362" height="532" rx="58" fill="#8fd0e0" stroke="#1b3d47" stroke-width="24"/>
+  <line x1="470" y1="181" x2="554" y2="181" stroke="#1b3d47" stroke-width="20" stroke-linecap="round"/>
+
+  <!-- Ground -->
+  <line x1="378" y1="604" x2="646" y2="604" stroke="#1b3d47" stroke-width="16" stroke-linecap="round"/>
+
+  <!-- Speed lines -->
+  <g stroke="#1b3d47" stroke-width="16" stroke-linecap="round">
+    <line x1="378" y1="296" x2="430" y2="296"/>
+    <line x1="360" y1="424" x2="438" y2="424"/>
+    <line x1="374" y1="468" x2="428" y2="468"/>
+  </g>
+
+  <!-- Runner: dark outline layer, then yellow fill layer on top -->
+  <g id="runner" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#1b3d47" stroke-width="62">
+      <polyline points="542,336 478,386 440,346"/>   <!-- back arm -->
+      <polyline points="500,452 462,520 398,528"/>   <!-- back leg -->
+      <line x1="556" y1="296" x2="500" y2="452"/>    <!-- torso -->
+      <polyline points="500,452 578,486 568,572 606,576"/> <!-- front leg -->
+      <polyline points="542,336 604,384 646,336"/>   <!-- front arm -->
+    </g>
+    <circle cx="576" cy="258" r="40" fill="#1b3d47" stroke="#1b3d47" stroke-width="22"/>
+    <g stroke="#ffd859" stroke-width="38">
+      <polyline points="542,336 478,386 440,346"/>
+      <polyline points="500,452 462,520 398,528"/>
+      <line x1="556" y1="296" x2="500" y2="452"/>
+      <polyline points="500,452 578,486 568,572 606,576"/>
+      <polyline points="542,336 604,384 646,336"/>
+    </g>
+    <circle cx="576" cy="258" r="40" fill="#ffd859"/>
+  </g>
+
+  <!-- Name -->
+  <text x="512" y="872" text-anchor="middle" font-family="Nunito, Varela Round, sans-serif" font-weight="800" font-size="132" fill="#1b3d47" letter-spacing="2">RunnerSnap</text>
+</svg>
