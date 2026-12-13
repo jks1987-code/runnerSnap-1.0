@@ -64,8 +64,6 @@ const fPainNote = $('fPainNote');
 const fFuelWhat = $('fFuelWhat');
 const fNotes    = $('fNotes');
 const fuelSection = $('fuelSection');
-const heardBox  = $('heardBox');
-const heardText = $('heardText');
 const toast     = $('toast');
 
 // ===== State =====
@@ -73,7 +71,6 @@ let recognition    = null;
 let isRecording    = false;
 let timerInterval  = null;
 let elapsedSecs    = 0;
-let currentText    = '';
 let toastTimeout   = null;
 let activePage     = 'log';
 let editingId      = null;           // id of the run open in the sheet (null = new run)
@@ -128,6 +125,28 @@ function switchTab(name) {
 // ============================================================
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
+// Phones stop listening after a pause, so one "tap to tap" recording can be
+// several listening sessions. savedText = words from finished sessions,
+// sessionText = words (final or not) from the session running now.
+let savedText      = '';
+let sessionText    = '';
+let waitingToOpen  = false;   // true between "tap when done" and opening the sheet
+let openFallback   = null;
+
+// Join two pieces of speech without repeating words.
+// (Android sends a growing sentence: "4", "4 miles", "4 miles in 32"…)
+function mergeSpeech(a, b) {
+  a = a.trim(); b = b.trim();
+  if (!a) return b;
+  if (!b) return a;
+  const la = a.toLowerCase(), lb = b.toLowerCase();
+  if (lb.startsWith(la)) return b;        // b is a longer version of a
+  if (la.endsWith(lb))   return a;        // b is already included
+  return a + ' ' + b;
+}
+
+function heardSoFar() { return mergeSpeech(savedText, sessionText); }
+
 function initSpeechRecognition() {
   if (!SpeechRecognition) return false;
   recognition = new SpeechRecognition();
@@ -136,41 +155,49 @@ function initSpeechRecognition() {
   recognition.lang           = navigator.language || 'en-US';
 
   recognition.onresult = (event) => {
-    let final = '', interim = '';
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      const t = event.results[i][0].transcript;
-      if (event.results[i].isFinal) final += t + ' ';
-      else interim += t;
+    // Rebuild this session's text from ALL its results each time
+    // (final and not-yet-final), so nothing is dropped.
+    let text = '';
+    for (let i = 0; i < event.results.length; i++) {
+      text = mergeSpeech(text, event.results[i][0].transcript);
     }
-    if (final) currentText += final;
-    transcriptText.textContent = currentText + interim;
+    sessionText = text;
+    transcriptText.textContent = heardSoFar();
   };
 
   recognition.onerror = (e) => {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
       stopListening(false);
-      showToast('Microphone access is blocked. Fill in the run by hand.');
+      showToast('Microphone access is blocked. Fill in the run by hand.', 4000);
       openRunSheet();
     } else if (e.error === 'network') {
       stopListening(false);
-      showToast('Voice needs an internet connection. Fill in the run by hand.');
+      showToast('Voice needs an internet connection. Fill in the run by hand.', 4000);
       openRunSheet();
     }
-    // 'no-speech' and 'aborted' are handled by onend restarting
+    // 'no-speech' and 'aborted' are handled by onend
   };
 
   recognition.onend = () => {
-    // Some browsers stop listening after a pause; keep going until the user taps again
-    if (isRecording) { try { recognition.start(); } catch (_) {} }
+    // Keep what this session heard before anything else happens
+    savedText = heardSoFar();
+    sessionText = '';
+    if (isRecording) {
+      // The phone stopped after a pause: keep listening until the user taps again
+      try { recognition.start(); } catch (_) {}
+    } else if (waitingToOpen) {
+      openSheetFromVoice();
+    }
   };
 
   return true;
 }
 
 recordBtn.addEventListener('click', () => {
+  if (waitingToOpen) return;                       // still finishing the last recording
   if (isRecording) { stopListening(true); return; }
   if (!recognition && !initSpeechRecognition()) {
-    showToast('Voice isn’t available in this browser. Fill in the run by hand.');
+    showToast('Voice isn’t available in this browser. Fill in the run by hand.', 4000);
     openRunSheet();
     return;
   }
@@ -180,7 +207,8 @@ recordBtn.addEventListener('click', () => {
 manualBtn.addEventListener('click', () => openRunSheet());
 
 function startListening() {
-  currentText = '';
+  savedText = '';
+  sessionText = '';
   transcriptText.textContent = '';
   isRecording = true;
   try { recognition.start(); } catch (_) {}
@@ -195,26 +223,44 @@ function startListening() {
 
 function stopListening(openSheet) {
   isRecording = false;
-  try { recognition && recognition.stop(); } catch (_) {}
   stopTimer();
   recordBtn.classList.remove('recording');
   recordBtn.setAttribute('aria-label', 'Tap and say your run');
   recordLabel.innerHTML = 'Tap &amp; say<br>your run';
   statusBar.classList.add('hidden');
-  transcriptEl.classList.add('hidden');
   voiceHint.classList.remove('hidden');
 
-  if (!openSheet) return;
-  // Wait a moment so the last words can arrive, then read them
-  setTimeout(() => {
-    const spoken = (currentText || transcriptText.textContent || '').trim();
-    if (!spoken) {
-      showToast('Didn’t catch that. Fill in the run by hand.');
-      openRunSheet();
-      return;
-    }
-    openRunSheet({ ...parseRun(spoken, new Date()), heard: spoken });
-  }, 400);
+  if (openSheet) {
+    // The phone may still send the last words after stop(), so wait for it to
+    // finish (onend). If it never says it finished, open anyway after 2 seconds.
+    waitingToOpen = true;
+    transcriptEl.classList.remove('hidden');
+    clearTimeout(openFallback);
+    openFallback = setTimeout(openSheetFromVoice, 2000);
+  } else {
+    transcriptEl.classList.add('hidden');
+  }
+  try { recognition && recognition.stop(); } catch (_) {}
+}
+
+function openSheetFromVoice() {
+  if (!waitingToOpen) return;                      // already opened
+  waitingToOpen = false;
+  clearTimeout(openFallback);
+  transcriptEl.classList.add('hidden');
+
+  const spoken = heardSoFar().trim();
+  if (!spoken) {
+    showToast('Didn’t catch that. Fill in the run by hand.', 4000);
+    openRunSheet();
+    return;
+  }
+  // Fill the fields from the words, and keep the full words in Notes
+  const found = parseRun(spoken, new Date());
+  openRunSheet({ ...found, notes: spoken });
+  if (!found.distanceMi || !found.timeSec) {
+    showToast('Saved your words in Notes. Add any missing distance or time.', 4000);
+  }
 }
 
 function startTimer() {
@@ -282,15 +328,6 @@ function openRunSheet(data = {}, existingId = null) {
   $('runModalTitle').textContent = existingId ? 'Edit Run' : 'New Run';
   $('deleteRunBtn').classList.toggle('hidden', !existingId);
 
-  // "You said" box
-  if (data.heard) {
-    heardText.textContent = `“${data.heard}”`;
-    heardBox.classList.remove('hidden');
-    heardBox.dataset.text = data.heard;
-  } else {
-    heardBox.classList.add('hidden');
-  }
-
   fDate.value = data.date || (activePage === 'calendar' && !existingId ? selectedDay : todayStr());
   fDist.value = data.distanceMi ? data.distanceMi : '';
   const t = data.timeSec || 0;
@@ -343,13 +380,6 @@ function updatePace() {
 fPain.addEventListener('change', () => {
   fPainNote.classList.toggle('hidden', !fPain.checked);
   if (fPain.checked) fPainNote.focus();
-});
-
-$('heardToNotes').addEventListener('click', () => {
-  const said = heardBox.dataset.text || '';
-  if (!said) return;
-  fNotes.value = fNotes.value ? `${fNotes.value}\n${said}` : said;
-  showToast('Added to notes');
 });
 
 $('saveRunBtn').addEventListener('click', () => {

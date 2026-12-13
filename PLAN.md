@@ -122,7 +122,7 @@ The app looks for key words in what you said:
 | "had …", "ate …" | Pre-run fuel: what |
 | "an hour before", "30 minutes before", "2 hours before" | Pre-run fuel: when |
 | "drank water", "electrolytes", "no water" | Hydration |
-| Anything else | Shown in a **“You said”** box at the top of the sheet, with an **Add to notes** button |
+| Everything you said | Saved word-for-word in **Notes** (you can edit it before saving) |
 
 Nothing is saved until you tap **Save**, so a mis-heard number can be fixed first.
 

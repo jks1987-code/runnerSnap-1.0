@@ -613,19 +613,6 @@ header {
   padding: 0.75rem 0 0.25rem;
 }
 
-/* "You said" box */
-.heard {
-  background: var(--accent-light);
-  border-left: 3px solid var(--accent);
-  border-radius: var(--radius-sm);
-  padding: 0.7rem 0.9rem;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.4rem;
-}
-.heard p { font-size: 0.88rem; line-height: 1.5; font-style: italic; }
-
 /* Form fields */
 .field { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
 .field-row {
