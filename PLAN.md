@@ -60,8 +60,8 @@ opens it directly.
 | Field | How you enter it | Required? |
 |-------|------------------|-----------|
 | Date | Pre-filled with today; tap to change | Yes |
-| Distance (mi) | Number box | Yes |
-| Time | Number boxes (h : mm : ss) | Yes |
+| Distance (mi) | Number box | Reminder if missing; **Save anyway** allowed |
+| Time | Number boxes (h : mm : ss) | Reminder if missing; **Save anyway** allowed |
 | Pace | **Calculated automatically** (time ÷ distance) | — |
 | Run type | Chips: Easy · Long · Tempo · Intervals · Race · Recovery | Optional |
 | Surface | Chips: Road · Trail · Track · Treadmill | Optional |

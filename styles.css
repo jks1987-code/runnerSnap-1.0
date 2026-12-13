@@ -398,6 +398,7 @@ header {
 }
 .run-main .dot-sep { color: var(--border); margin: 0 0.3rem; }
 .run-main .pace    { color: var(--accent); }
+.run-main .missing { font-size: 0.85rem; font-weight: 500; color: var(--text-muted); font-style: italic; }
 .run-meta {
   display: flex;
   flex-wrap: wrap;

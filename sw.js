@@ -2,7 +2,7 @@
 // "Network first": when online you always get the newest version from GitHub Pages;
 // when offline the last saved copy is used. (Your runs are stored separately and are never touched here.)
 // If you change the list of files, also change the version number below.
-const CACHE_NAME = 'runnersnap-v2';
+const CACHE_NAME = 'runnersnap-v3';
 const ASSETS = [
   './',
   './index.html',

@@ -73,6 +73,7 @@ let timerInterval  = null;
 let elapsedSecs    = 0;
 let toastTimeout   = null;
 let activePage     = 'log';
+let missingWarned  = false;          // true after the "missing distance/time" reminder was shown
 let editingId      = null;           // id of the run open in the sheet (null = new run)
 let historyType    = '';             // History type filter ('' = all)
 let calYear, calMonth;               // month shown in the calendar
@@ -168,7 +169,7 @@ function initSpeechRecognition() {
   recognition.onerror = (e) => {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
       stopListening(false);
-      showToast('Microphone access is blocked. Fill in the run by hand.', 4000);
+      showToast('Voice is blocked. Allow the microphone (on iPhone: Settings → Safari → Microphone), or fill in by hand.', 6000);
       openRunSheet();
     } else if (e.error === 'network') {
       stopListening(false);
@@ -325,6 +326,7 @@ function setChips(group, value) {
 // data = an existing run (to edit) or values from the voice parser (new run)
 function openRunSheet(data = {}, existingId = null) {
   editingId = existingId;
+  resetMissingWarning();
   $('runModalTitle').textContent = existingId ? 'Edit Run' : 'New Run';
   $('deleteRunBtn').classList.toggle('hidden', !existingId);
 
@@ -375,7 +377,12 @@ function updatePace() {
   const secs = readTimeSec();
   fPace.textContent = (dist > 0 && secs > 0) ? `${formatPace(secs / dist)} /mi` : '–';
 }
-[fDist, fH, fM, fS].forEach(el => el.addEventListener('input', updatePace));
+[fDist, fH, fM, fS].forEach(el => el.addEventListener('input', () => { updatePace(); resetMissingWarning(); }));
+
+function resetMissingWarning() {
+  missingWarned = false;
+  $('saveRunBtn').textContent = 'Save';
+}
 
 fPain.addEventListener('change', () => {
   fPainNote.classList.toggle('hidden', !fPain.checked);
@@ -385,9 +392,20 @@ fPain.addEventListener('change', () => {
 $('saveRunBtn').addEventListener('click', () => {
   const distanceMi = Math.round(Number(fDist.value) * 100) / 100;
   const timeSec = readTimeSec();
-  if (!fDate.value)                     { showToast('Please pick a date.'); fDate.focus(); return; }
-  if (!(distanceMi > 0))                { showToast('Please add the distance.'); fDist.focus(); return; }
-  if (!(timeSec > 0))                   { showToast('Please add the time.'); fM.focus(); return; }
+  const hasDist = distanceMi > 0;
+  const hasTime = timeSec > 0;
+  if (!fDate.value) { showToast('Please pick a date.'); fDate.focus(); return; }
+  if (!hasDist && !hasTime && !fNotes.value.trim()) {
+    showToast('Add a distance, time or note first.'); fDist.focus(); return;
+  }
+  // Missing distance or time: show the reminder once. Tapping Save again saves anyway.
+  if ((!hasDist || !hasTime) && !missingWarned) {
+    missingWarned = true;
+    $('saveRunBtn').textContent = 'Save anyway';
+    if (!hasDist) { showToast('Please add the distance, or tap Save anyway.', 4000); fDist.focus(); }
+    else          { showToast('Please add the time, or tap Save anyway.', 4000); fM.focus(); }
+    return;
+  }
 
   const runs = loadRuns();
   const old  = editingId ? runs.find(r => r.id === editingId) : null;
@@ -414,7 +432,9 @@ $('saveRunBtn').addEventListener('click', () => {
   closeRunSheet();
   // Show the run's month/day in the calendar next time it's opened
   selectedDay = run.date;
-  showToast(old ? 'Run updated ✓' : `Saved ✓  ${formatMiles(run.distanceMi)}\u00a0mi · ${formatPace(run.timeSec / run.distanceMi)}\u00a0/mi`);
+  showToast(old ? 'Run updated ✓'
+    : (hasDist && hasTime) ? `Saved ✓  ${formatMiles(run.distanceMi)}\u00a0mi · ${formatPace(run.timeSec / run.distanceMi)}\u00a0/mi`
+    : 'Saved ✓');
   renderAll();
 });
 
@@ -497,12 +517,21 @@ function runCardHTML(run) {
         ${run.type ? `<span class="badge">${escapeHtml(run.type)}</span>` : ''}
         ${feel ? `<span class="run-feel" title="${feel.label}">${feel.emoji}</span>` : ''}
       </div>
-      <div class="run-main">
-        ${formatMiles(run.distanceMi)} mi<span class="dot-sep">·</span>${formatTime(run.timeSec)}<span class="dot-sep">·</span><span class="pace">${formatPace(run.timeSec / run.distanceMi)} /mi</span>
-      </div>
+      <div class="run-main">${runMainHTML(run)}</div>
       ${meta.length ? `<div class="run-meta">${meta.map(m => `<span>${m}</span>`).join('')}</div>` : ''}
       ${run.notes ? `<div class="run-notes">${escapeHtml(run.notes)}</div>` : ''}
     </li>`;
+}
+
+// "4 mi · 32:00 · 8:00 /mi", or only the parts that were filled in
+function runMainHTML(run) {
+  const parts = [];
+  if (run.distanceMi > 0) parts.push(`${formatMiles(run.distanceMi)} mi`);
+  if (run.timeSec > 0)    parts.push(formatTime(run.timeSec));
+  if (run.distanceMi > 0 && run.timeSec > 0) parts.push(`<span class="pace">${formatPace(run.timeSec / run.distanceMi)} /mi</span>`);
+  return parts.length
+    ? parts.join('<span class="dot-sep">·</span>')
+    : '<span class="missing">No distance or time yet. Tap to add.</span>';
 }
 
 function fillRunList(listEl, runs) {
@@ -671,7 +700,8 @@ $('exportBtn').addEventListener('click', () => {
   if (!runs.length) { showToast('No runs to export.'); return; }
 
   const rows = runs.map(r => [
-    r.id, r.date, r.distanceMi, formatTime(r.timeSec), formatPace(r.timeSec / r.distanceMi),
+    r.id, r.date, r.distanceMi || '', r.timeSec ? formatTime(r.timeSec) : '',
+    (r.distanceMi > 0 && r.timeSec > 0) ? formatPace(r.timeSec / r.distanceMi) : '',
     r.type || '', r.surface || '', r.feel || '',
     (r.weather || []).join(';'), r.shoes || '',
     r.pain?.flag ? 'yes' : '', r.pain?.note || '',
@@ -711,8 +741,8 @@ function importCSV(text) {
     painNote: col('painNote'), fuelWhat: col('fuelWhat'), fuelWhen: col('fuelWhen'),
     hydration: col('hydration'), notes: col('notes'), createdAt: col('createdAt')
   };
-  if (idx.date === -1 || idx.dist === -1) {
-    showToast('The CSV needs "date" and "distanceMi" columns.');
+  if (idx.date === -1) {
+    showToast('The CSV needs a "date" column.');
     return;
   }
 
@@ -728,14 +758,14 @@ function importCSV(text) {
     const timeSec = idx.timeSec !== -1 && get(row, idx.timeSec)
       ? Number(get(row, idx.timeSec))
       : parseTime(get(row, idx.time));
-    if (!date || !(distanceMi > 0) || !(timeSec > 0)) { skipped++; continue; }
+    if (!date) { skipped++; continue; }
 
     const pick = (val, list) => list.find(v => v.toLowerCase() === val.toLowerCase()) || '';
     const run = {
       id:        get(row, idx.id) || newId(),
       date,
-      distanceMi: Math.round(distanceMi * 100) / 100,
-      timeSec:   Math.round(timeSec),
+      distanceMi: distanceMi > 0 ? Math.round(distanceMi * 100) / 100 : 0,
+      timeSec:   timeSec > 0 ? Math.round(timeSec) : 0,
       type:      pick(get(row, idx.type), RUN_TYPES),
       surface:   pick(get(row, idx.surface), SURFACES),
       feel:      Math.min(5, Math.max(0, Number(get(row, idx.feel)) || 0)),
